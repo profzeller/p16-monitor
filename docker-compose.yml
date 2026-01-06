@@ -3,7 +3,7 @@ services:
     build: ./frontend
     container_name: p16-monitor-frontend
     ports:
-      - "3000:80"
+      - "7000:80"
     depends_on:
       - backend
     restart: unless-stopped
@@ -11,8 +11,9 @@ services:
   backend:
     build: ./backend
     container_name: p16-monitor-backend
-    ports:
-      - "8000:8000"
+    # Port not exposed externally - nginx proxies to it
+    expose:
+      - "8000"
     environment:
       - INFLUXDB_URL=http://influxdb:8086
       - INFLUXDB_TOKEN=${INFLUXDB_TOKEN:-p16-monitor-token}
@@ -30,7 +31,7 @@ services:
     image: influxdb:2.7
     container_name: p16-monitor-influxdb
     ports:
-      - "8086:8086"
+      - "7086:8086"
     volumes:
       - influxdb-data:/var/lib/influxdb2
     environment:
