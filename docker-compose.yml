@@ -1,0 +1,52 @@
+services:
+  frontend:
+    build: ./frontend
+    container_name: p16-monitor-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: p16-monitor-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN:-p16-monitor-token}
+      - INFLUXDB_ORG=p16
+      - INFLUXDB_BUCKET=metrics
+      - POLL_INTERVAL=10
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: p16-monitor-influxdb
+    ports:
+      - "8086:8086"
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=p16monitor
+      - DOCKER_INFLUXDB_INIT_ORG=p16
+      - DOCKER_INFLUXDB_INIT_BUCKET=metrics
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUXDB_TOKEN:-p16-monitor-token}
+      - DOCKER_INFLUXDB_INIT_RETENTION=30d
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  influxdb-data:
